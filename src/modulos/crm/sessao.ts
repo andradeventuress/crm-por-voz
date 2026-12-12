@@ -24,10 +24,18 @@ type AcessoLinha = {
  * (O banco também bloqueia por conta própria: isto é só para mostrar a tela certa.)
  */
 export async function exigirProfissional(): Promise<ProfissionalAtual> {
+  const resultado = await verificarProfissional();
+  if (resultado === "sem_login") redirect("/entrar");
+  if (resultado === "sem_acesso") redirect("/sem-acesso");
+  return resultado;
+}
+
+/** Igual a exigirProfissional, mas sem redirecionar (para rotas de API). */
+export async function verificarProfissional(): Promise<ProfissionalAtual | "sem_login" | "sem_acesso"> {
   const supabase = await criarClienteServidor();
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims?.sub;
-  if (!id) redirect("/entrar");
+  if (!id) return "sem_login";
 
   const [{ data: perfil }, { data: acessos }] = await Promise.all([
     supabase.from("profissionais").select("nome, profissao").eq("id", id).maybeSingle(),
@@ -38,7 +46,7 @@ export async function exigirProfissional(): Promise<ProfissionalAtual> {
   const ativo = ((acessos ?? []) as unknown as AcessoLinha[]).find(
     (a) => a.status === "ativo" && (!a.valido_ate || Date.parse(a.valido_ate) > agora),
   );
-  if (!ativo) redirect("/sem-acesso");
+  if (!ativo) return "sem_acesso";
 
   return {
     id,

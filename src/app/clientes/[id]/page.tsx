@@ -14,24 +14,25 @@ import {
 } from "@/modulos/crm/dominio";
 import { exigirProfissional } from "@/modulos/crm/sessao";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ salvo?: string }> };
 
-export default function PaginaCliente({ params }: Props) {
+export default function PaginaCliente({ params, searchParams }: Props) {
   return (
     <>
       <Link href="/clientes" className="mb-3 inline-block py-1 text-sm text-stone-600">
         ← Clientes
       </Link>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-stone-200/70" />}>
-        <PerfilCliente params={params} />
+        <PerfilCliente params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function PerfilCliente({ params }: Props) {
+async function PerfilCliente({ params, searchParams }: Props) {
   const { config } = await exigirProfissional();
   const { id } = await params;
+  const salvo = (await searchParams).salvo === "1";
   const cliente = await obterCliente(id);
   if (!cliente) notFound();
 
@@ -71,15 +72,19 @@ async function PerfilCliente({ params }: Props) {
         )}
       </section>
 
-      {/* Gravar (etapa 2) */}
-      <button
-        type="button"
-        disabled
-        className="flex items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-lg font-semibold text-white opacity-50"
-        title="Disponível na etapa 2"
+      {salvo && (
+        <p className="rounded-2xl bg-emerald-50 p-4 font-medium text-emerald-900 ring-1 ring-emerald-200" role="status">
+          ✓ Atendimento salvo no perfil.
+        </p>
+      )}
+
+      {/* Gravar atendimento */}
+      <Link
+        href={`/clientes/${cliente.id}/gravar`}
+        className="flex items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-lg font-semibold text-white shadow-sm active:scale-[0.99]"
       >
-        🎙️ Gravar atendimento <span className="text-sm font-normal">(em breve)</span>
-      </button>
+        🎙️ Gravar atendimento
+      </Link>
 
       {/* Pontos de atenção */}
       {cliente.pontos_de_atencao.length > 0 && (

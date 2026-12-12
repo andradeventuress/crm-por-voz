@@ -55,7 +55,8 @@ export async function proxy(request: NextRequest) {
   const logado = Boolean(data?.claims?.sub);
   const publica = ROTAS_PUBLICAS.some((r) => url.pathname.startsWith(r));
 
-  if (!logado && !publica) {
+  // Rotas de API respondem 401 por conta própria (JSON), em vez de redirecionar.
+  if (!logado && !publica && !url.pathname.startsWith("/api/")) {
     const destino = url.clone();
     destino.pathname = "/entrar";
     destino.search = "";

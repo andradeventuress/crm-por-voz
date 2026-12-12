@@ -68,6 +68,36 @@ export async function criarCliente(novo: NovoCliente): Promise<string> {
   return data.id;
 }
 
+export type AtendimentoRevisado = {
+  clienteId: string;
+  transcricao: string;
+  resumo: string;
+  extracaoOriginal: unknown;
+  dados: Record<string, unknown>;
+  objetivo: string | null;
+  pontos: string[];
+  proximoContato: string | null;
+  contarPacote: boolean;
+};
+
+/** Salva o atendimento revisado e atualiza o perfil, numa única operação no banco. */
+export async function registrarAtendimento(a: AtendimentoRevisado): Promise<string> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("registrar_atendimento", {
+    p_cliente_id: a.clienteId,
+    p_transcricao: a.transcricao,
+    p_resumo: a.resumo,
+    p_extracao: a.extracaoOriginal,
+    p_dados: a.dados,
+    p_objetivo: a.objetivo,
+    p_pontos: a.pontos,
+    p_proximo_contato: a.proximoContato,
+    p_contar_pacote: a.contarPacote,
+  });
+  if (error) throw new Error(`erro ao registrar atendimento (${error.code})`);
+  return data as string;
+}
+
 /** Cria os 4 clientes fictícios para o profissional logado (só se ele não tiver nenhum). */
 export async function criarClientesExemplo(): Promise<number> {
   const supabase = await criarClienteServidor();

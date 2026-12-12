@@ -94,6 +94,30 @@ begin
   end;
 end $$;
 
+-- Salvar atendimento revisado: funciona no próprio cliente, nunca no do Bruno.
+do $$
+begin
+  begin
+    perform public.registrar_atendimento('00000000-0000-4000-b000-000000000005', 't', 'intruso',
+      '{}', '{"peso_kg": 1}', null, '{}', null, true);
+    insert into resultado values ('Ana não registra atendimento em cliente do Bruno', false);
+  exception when no_data_found then
+    insert into resultado values ('Ana não registra atendimento em cliente do Bruno', true);
+  end;
+end $$;
+
+select public.registrar_atendimento('00000000-0000-4000-b000-000000000002', 'transcrição', 'Resumo de teste',
+  '{}', '{"peso_kg": 80.5}', 'Novo objetivo', array['Ponto novo'], '2030-01-15', true);
+
+insert into resultado
+select 'Ana registra atendimento no próprio cliente e atualiza o perfil',
+       (select (dados->>'peso_kg')::numeric = 80.5 and objetivo = 'Novo objetivo'
+               and pontos_de_atencao = array['Ponto novo'] and proximo_contato_em = '2030-01-15'
+          from public.clientes where id = '00000000-0000-4000-b000-000000000002')
+   and exists (select 1 from public.atendimentos
+                where cliente_id = '00000000-0000-4000-b000-000000000002'
+                  and resumo = 'Resumo de teste' and confirmado);
+
 -- Carla: tem conta e cliente cadastrado, mas sem acesso ativo → não vê nada.
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-a000-00000000000c","role":"authenticated"}';
 
@@ -108,6 +132,17 @@ begin
     insert into resultado values ('Carla (sem acesso) não cadastra cliente', false);
   exception when insufficient_privilege or check_violation then
     insert into resultado values ('Carla (sem acesso) não cadastra cliente', true);
+  end;
+end $$;
+
+do $$
+begin
+  begin
+    perform public.registrar_atendimento('00000000-0000-4000-b000-000000000006', 't', 'sem acesso',
+      '{}', '{}', null, '{}', null, false);
+    insert into resultado values ('Carla (sem acesso) não registra atendimento', false);
+  exception when no_data_found then
+    insert into resultado values ('Carla (sem acesso) não registra atendimento', true);
   end;
 end $$;
 
