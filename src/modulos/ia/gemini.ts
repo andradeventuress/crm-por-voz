@@ -8,7 +8,10 @@ import { diaLocal } from "@/modulos/crm/dominio";
 import { esquemaExtracao, normalizarExtracao, type ExtracaoAtendimento } from "@/modulos/crm/extracao";
 import type { ConfigProfissao } from "@/modulos/crm/profissoes";
 
-const MODELO = process.env.GEMINI_MODELO || "gemini-flash-latest";
+// Principal e reserva. Testados com áudio fictício em 2026-12-12: o 3.5 Flash
+// respondeu em ~8 s e preencheu tudo certo. Dá para trocar sem mexer no
+// código pela variável GEMINI_MODELO.
+const MODELOS = [process.env.GEMINI_MODELO || "gemini-3.5-flash", "gemini-3.5-flash-lite"];
 
 export type ContextoCliente = {
   nome: string;
@@ -60,9 +63,35 @@ export async function extrairAtendimentoDoAudio(
   agora = new Date(),
 ): Promise<ExtracaoAtendimento> {
   const ai = obterCliente();
-  try {
+  let ultimoErro: unknown;
+  // Se o modelo principal estiver sobrecarregado (5xx), tenta o reserva.
+  for (const modelo of MODELOS) {
+    try {
+      return await chamarModelo(ai, modelo, audio, config, contexto, agora);
+    } catch (erro) {
+      ultimoErro = erro;
+      if (!(erro instanceof ApiError && erro.status >= 500)) break;
+    }
+  }
+  const erro = ultimoErro;
+  if (erro instanceof ErroIA) throw erro;
+  if (erro instanceof ApiError && erro.status === 429) throw new ErroIA("limite");
+  // Só o tipo/status vai para o log, nunca o conteúdo.
+  console.error("gemini: falha", erro instanceof ApiError ? erro.status : (erro as Error)?.name);
+  throw new ErroIA("falha");
+}
+
+async function chamarModelo(
+  ai: GoogleGenAI,
+  modelo: string,
+  audio: { base64: string; mimeType: string },
+  config: ConfigProfissao,
+  contexto: ContextoCliente,
+  agora: Date,
+): Promise<ExtracaoAtendimento> {
+  {
     const resposta = await ai.models.generateContent({
-      model: MODELO,
+      model: modelo,
       contents: [
         {
           role: "user",
@@ -82,14 +111,14 @@ export async function extrairAtendimentoDoAudio(
 
     const texto = resposta.text;
     if (!texto) throw new ErroIA("falha");
-    const extracao = normalizarExtracao(JSON.parse(texto), config);
+    let bruto: unknown;
+    try {
+      bruto = JSON.parse(texto);
+    } catch {
+      throw new ErroIA("falha");
+    }
+    const extracao = normalizarExtracao(bruto, config);
     if (!extracao.transcricao || !extracao.resumo) throw new ErroIA("sem_fala");
     return extracao;
-  } catch (erro) {
-    if (erro instanceof ErroIA) throw erro;
-    if (erro instanceof ApiError && erro.status === 429) throw new ErroIA("limite");
-    // Só o tipo/status vai para o log, nunca o conteúdo.
-    console.error("gemini: falha", erro instanceof ApiError ? erro.status : (erro as Error)?.name);
-    throw new ErroIA("falha");
   }
 }
