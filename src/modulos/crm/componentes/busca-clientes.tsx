@@ -28,7 +28,7 @@ export function BuscaClientes({ inicial }: { inicial: string }) {
         onChange={(e) => setTexto(e.target.value)}
         placeholder="Buscar por nome"
         aria-label="Buscar cliente por nome"
-        className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20"
+        className="campo"
       />
       {buscando && (
         <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-stone-400">buscando…</span>

@@ -23,5 +23,5 @@ export async function GET(request: NextRequest) {
   if (erro) {
     return NextResponse.redirect(`${origin}/entrar?erro=link`);
   }
-  return NextResponse.redirect(`${origin}/clientes`);
+  return NextResponse.redirect(`${origin}/hoje`);
 }

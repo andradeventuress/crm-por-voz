@@ -71,7 +71,7 @@ export function ConviteInstalar({ nomeApp }: { nomeApp: string }) {
   }
 
   return (
-    <div className="mb-4 rounded-2xl bg-white p-4 ring-1 ring-stone-200" role="region" aria-label="Instalar o app">
+    <div className="cartao mb-6 p-4" role="region" aria-label="Instalar o app">
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- ícone pequeno e local */}
         <img src="/icones/192.png" alt="" width={44} height={44} className="rounded-xl" />
@@ -79,13 +79,13 @@ export function ConviteInstalar({ nomeApp }: { nomeApp: string }) {
           <p className="font-semibold">Instale o {nomeApp}</p>
           <p className="text-sm text-stone-600">Abra direto da tela inicial, em tela cheia, como um app.</p>
         </div>
-        <button type="button" onClick={dispensar} aria-label="Agora não" className="-mr-1 -mt-1 p-1 text-xl leading-none text-stone-400">
+        <button type="button" onClick={dispensar} aria-label="Agora não" className="-mr-2 -mt-2 h-11 w-11 text-xl leading-none text-stone-500">
           ×
         </button>
       </div>
 
       {modo === "botao" && (
-        <button type="button" onClick={instalar} className="mt-3 w-full rounded-xl bg-marca px-4 py-3 font-semibold text-white active:brightness-95">
+        <button type="button" onClick={instalar} className="botao-primario mt-3 w-full">
           Instalar app
         </button>
       )}
@@ -107,7 +107,7 @@ export function ConviteInstalar({ nomeApp }: { nomeApp: string }) {
           <button
             type="button"
             onClick={() => setMostrarPassos(true)}
-            className="mt-3 w-full rounded-xl px-4 py-3 font-semibold text-marca ring-1 ring-stone-300"
+            className="botao-secundario mt-3 w-full"
           >
             Como instalar no iPhone
           </button>

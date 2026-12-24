@@ -27,6 +27,7 @@ describe.skipIf(!rodar)("IA de voz (Gemini, integração)", () => {
 
     expect(r.transcricao.length).toBeGreaterThan(50);
     expect(r.resumo.length).toBeGreaterThan(20);
-    expect(segundos).toBeLessThan(20);
+    // Pior caso aceito: 20 s de espera no principal + o reserva.
+    expect(segundos).toBeLessThan(35);
   });
 });

@@ -39,6 +39,7 @@ describe("normalizarExtracao", () => {
       dados: {},
       novos_pontos_de_atencao: [],
       proximo_contato_em: null,
+      proximo_contato_hora: null,
     });
   });
 

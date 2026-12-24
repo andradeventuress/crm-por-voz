@@ -5,6 +5,7 @@
 // assim que a IA responde. Nada vai para o banco sem a profissional revisar.
 import { useEffect, useRef, useState, useTransition } from "react";
 import { formatarCampo } from "@/modulos/crm/dominio";
+import { Icone } from "@/modulos/crm/componentes/icones";
 import type { ExtracaoAtendimento } from "@/modulos/crm/extracao";
 import type { CampoPerfil } from "@/modulos/crm/profissoes";
 import { salvarAtendimentoRevisado } from "./acoes";
@@ -16,6 +17,7 @@ type ClienteGravacao = {
   dados: Record<string, unknown>;
   pontos_de_atencao: string[];
   proximo_contato_em: string | null;
+  proximo_contato_hora: string | null;
   temPacoteDeConsultas: boolean;
   consentimento: string | null;
 };
@@ -30,9 +32,6 @@ type Etapa =
 const DURACAO_MAXIMA_S = 5 * 60;
 const DURACAO_MINIMA_S = 2;
 const FORMATOS = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
-
-const CAMPO =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20";
 
 function formatoSuportado(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
@@ -151,9 +150,9 @@ export function Gravador({ cliente, campos }: { cliente: ClienteGravacao; campos
   }
 
   return (
-    <section className="flex flex-col items-center gap-6 rounded-2xl bg-white px-5 py-8 text-center ring-1 ring-stone-200">
+    <section className="flex flex-col items-center gap-6 cartao px-5 py-10 text-center">
       <div>
-        <h1 className="text-xl font-bold tracking-tight">Atendimento de {cliente.nome}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Atendimento de {cliente.nome}</h1>
         <p className="mt-1 text-stone-600">
           Conte como foi a consulta: medidas, dificuldades, combinados e quando é o retorno.
         </p>
@@ -174,13 +173,13 @@ export function Gravador({ cliente, campos }: { cliente: ClienteGravacao; campos
               Parar
             </span>
           </button>
-          <p className="text-sm text-stone-500">Até {DURACAO_MAXIMA_S / 60} minutos. Toque em parar quando terminar.</p>
+          <p className="text-sm text-stone-600">Até {DURACAO_MAXIMA_S / 60} minutos. Toque em parar quando terminar.</p>
         </>
       ) : etapa.tipo === "enviando" ? (
         <div className="flex flex-col items-center gap-4 py-6" aria-live="polite">
           <span className="h-14 w-14 animate-spin rounded-full border-4 border-marca/20 border-t-marca" aria-hidden />
           <p className="text-lg font-medium">Organizando o atendimento…</p>
-          <p className="text-sm text-stone-500">Leva alguns segundos.</p>
+          <p className="text-sm text-stone-600">Leva alguns segundos.</p>
         </div>
       ) : (
         <>
@@ -190,9 +189,7 @@ export function Gravador({ cliente, campos }: { cliente: ClienteGravacao; campos
             className="flex h-36 w-36 items-center justify-center rounded-full bg-marca text-lg font-semibold text-white shadow-lg ring-8 ring-marca/15 active:scale-95"
           >
             <span className="flex flex-col items-center gap-1">
-              <span className="text-4xl" aria-hidden>
-                🎙️
-              </span>
+              <Icone nome="microfone" className="h-10 w-10" />
               Gravar
             </span>
           </button>
@@ -200,7 +197,7 @@ export function Gravador({ cliente, campos }: { cliente: ClienteGravacao; campos
             <div className="w-full rounded-xl bg-red-50 p-4 text-red-800" role="alert">
               <p>{etapa.mensagem}</p>
               {etapa.podeReenviar && (
-                <button type="button" onClick={enviar} className="mt-3 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white">
+                <button type="button" onClick={enviar} className="botao-secundario mt-3">
                   Enviar a mesma gravação de novo
                 </button>
               )}
@@ -209,7 +206,7 @@ export function Gravador({ cliente, campos }: { cliente: ClienteGravacao; campos
         </>
       )}
 
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-stone-600">
         {cliente.consentimento
           ? `Consentimento para registro declarado em ${cliente.consentimento}. `
           : ""}
@@ -250,6 +247,13 @@ function Revisao({
     [...cliente.pontos_de_atencao, ...extracao.novos_pontos_de_atencao].join("\n"),
   );
   const [proximo, setProximo] = useState(extracao.proximo_contato_em ?? cliente.proximo_contato_em ?? "");
+  // O horário antigo só vale enquanto a data for a mesma.
+  const [hora, setHora] = useState(
+    extracao.proximo_contato_hora ??
+      (!extracao.proximo_contato_em || extracao.proximo_contato_em === cliente.proximo_contato_em
+        ? (cliente.proximo_contato_hora?.slice(0, 5) ?? "")
+        : ""),
+  );
   const [contarPacote, setContarPacote] = useState(cliente.temPacoteDeConsultas);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -269,6 +273,7 @@ function Revisao({
         dados: preenchidos,
         pontos: pontos.split("\n"),
         proximoContato: proximo,
+        proximaHora: hora,
         contarPacote,
         original: extracao,
       });
@@ -286,7 +291,7 @@ function Revisao({
       }}
       className="flex flex-col gap-4"
     >
-      <div className="rounded-2xl bg-emerald-50 p-4 text-emerald-900 ring-1 ring-emerald-200">
+      <div className="rounded-xl bg-emerald-50 p-4 text-emerald-900">
         <p className="font-semibold">Confira antes de salvar</p>
         <p className="text-sm">
           A IA preencheu o que entendeu do áudio. Corrija o que precisar. Os campos marcados com{" "}
@@ -294,10 +299,10 @@ function Revisao({
         </p>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+      <section className="flex flex-col gap-4 cartao p-5">
         <label className="flex flex-col gap-1.5">
           <span className="font-medium">Resumo do atendimento *</span>
-          <textarea value={resumo} onChange={(e) => setResumo(e.target.value)} rows={4} maxLength={1500} required className={CAMPO} />
+          <textarea value={resumo} onChange={(e) => setResumo(e.target.value)} rows={4} maxLength={1500} required className="campo" />
         </label>
 
         <label className="flex flex-col gap-1.5">
@@ -305,22 +310,25 @@ function Revisao({
             Objetivo
             {extracao.objetivo && <SeloIA />}
           </span>
-          <input value={objetivo} onChange={(e) => setObjetivo(e.target.value)} maxLength={500} className={CAMPO} />
+          <input value={objetivo} onChange={(e) => setObjetivo(e.target.value)} maxLength={500} className="campo" />
         </label>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-2 font-medium">
-            Próximo contato
+        <fieldset>
+          <legend className="mb-1.5 flex items-center gap-2 font-medium">
+            Próxima consulta
             {extracao.proximo_contato_em && <SeloIA />}
-          </span>
-          <input type="date" value={proximo} onChange={(e) => setProximo(e.target.value)} className={CAMPO} />
-        </label>
+          </legend>
+          <div className="grid grid-cols-2 gap-3">
+            <input type="date" value={proximo} onChange={(e) => setProximo(e.target.value)} aria-label="Data da próxima consulta" className="campo min-w-0" />
+            <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-label="Horário da próxima consulta" className="campo min-w-0" />
+          </div>
+        </fieldset>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+      <section className="flex flex-col gap-4 cartao p-5">
         <div>
           <h2 className="font-semibold">Dados</h2>
-          <p className="text-sm text-stone-500">Deixe em branco para manter o valor atual.</p>
+          <p className="text-sm text-stone-600">Deixe em branco para manter o valor atual.</p>
         </div>
         <div className="grid grid-cols-2 gap-4">
           {campos.map((campo) => {
@@ -337,28 +345,28 @@ function Revisao({
                   onChange={(e) => setDados((d) => ({ ...d, [campo.chave]: e.target.value }))}
                   inputMode={campo.tipo === "numero" ? "decimal" : "text"}
                   placeholder={campo.tipo === "lista" ? "Separe por vírgula" : ""}
-                  className={CAMPO}
+                  className="campo"
                 />
-                {atual && <span className="text-xs text-stone-500">Atual: {atual}</span>}
+                {atual && <span className="text-xs text-stone-600">Atual: {atual}</span>}
               </label>
             );
           })}
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
+      <section className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-5">
         <label className="flex flex-col gap-1.5">
           <span className="flex items-center gap-2 font-semibold text-amber-900">
             Pontos de atenção
             {extracao.novos_pontos_de_atencao.length > 0 && <SeloIA />}
           </span>
           <span className="text-sm text-amber-900/80">Um por linha. Apague o que não vale mais.</span>
-          <textarea value={pontos} onChange={(e) => setPontos(e.target.value)} rows={4} className={CAMPO} />
+          <textarea value={pontos} onChange={(e) => setPontos(e.target.value)} rows={4} className="campo" />
         </label>
       </section>
 
       {cliente.temPacoteDeConsultas && (
-        <label className="flex items-center gap-3 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+        <label className="flex items-center gap-3 cartao p-5">
           <input
             type="checkbox"
             checked={contarPacote}
@@ -369,7 +377,7 @@ function Revisao({
         </label>
       )}
 
-      <details className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+      <details className="cartao p-5">
         <summary className="cursor-pointer font-medium">Ver transcrição do áudio</summary>
         <p className="mt-3 whitespace-pre-line text-stone-700">{extracao.transcricao}</p>
       </details>
@@ -387,11 +395,11 @@ function Revisao({
             if (confirm("Descartar esta gravação? Nada será salvo.")) onDescartar();
           }}
           disabled={salvando}
-          className="rounded-xl px-4 py-3 font-medium text-stone-700 ring-1 ring-stone-300"
+          className="botao-secundario"
         >
           Descartar
         </button>
-        <button type="submit" disabled={salvando} className="flex-1 rounded-xl bg-marca px-4 py-3 text-lg font-semibold text-white disabled:opacity-60">
+        <button type="submit" disabled={salvando} className="botao-primario flex-1">
           {salvando ? "Salvando…" : "Salvar no perfil"}
         </button>
       </div>

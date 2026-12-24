@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
 
   if (logado && url.pathname === "/entrar") {
     const destino = url.clone();
-    destino.pathname = "/clientes";
+    destino.pathname = "/hoje";
     destino.search = "";
     return NextResponse.redirect(destino);
   }

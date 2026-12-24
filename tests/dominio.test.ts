@@ -48,9 +48,9 @@ describe("situação do pacote", () => {
 
   it("por consultas: alerta na última", () => {
     expect(situacaoPacote({ ...base, pacote_consultas_total: 6, pacote_consultas_usadas: 2 }, AGORA, nutricionista))
-      .toEqual({ textos: ["4 de 6 consultas restantes"], alerta: false });
+      .toEqual({ textos: ["Restam 4 de 6 consultas"], alerta: false });
     expect(situacaoPacote({ ...base, pacote_consultas_total: 6, pacote_consultas_usadas: 5 }, AGORA, nutricionista))
-      .toEqual({ textos: ["1 de 6 consulta restante"], alerta: true });
+      .toEqual({ textos: ["Resta 1 de 6 consultas"], alerta: true });
     expect(situacaoPacote({ ...base, pacote_consultas_total: 6, pacote_consultas_usadas: 6 }, AGORA, nutricionista)?.alerta)
       .toBe(true);
   });

@@ -3,12 +3,14 @@
 // plataformas, troca-se só isto.
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { configDaProfissao, type ConfigProfissao } from "./profissoes";
 
 export type ProfissionalAtual = {
   id: string;
   nome: string;
+  tomDeVoz: string;
   config: ConfigProfissao;
 };
 
@@ -32,13 +34,15 @@ export async function exigirProfissional(): Promise<ProfissionalAtual> {
 
 /** Igual a exigirProfissional, mas sem redirecionar (para rotas de API). */
 export async function verificarProfissional(): Promise<ProfissionalAtual | "sem_login" | "sem_acesso"> {
+  // Acesso e "hoje" dependem da hora real: nunca pré-renderizar.
+  await connection();
   const supabase = await criarClienteServidor();
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims?.sub;
   if (!id) return "sem_login";
 
   const [{ data: perfil }, { data: acessos }] = await Promise.all([
-    supabase.from("profissionais").select("nome, profissao").eq("id", id).maybeSingle(),
+    supabase.from("profissionais").select("nome, profissao, tom_de_voz").eq("id", id).maybeSingle(),
     supabase.from("acessos").select("status, valido_ate, plataformas(profissao)").eq("profissional_id", id),
   ]);
 
@@ -51,6 +55,7 @@ export async function verificarProfissional(): Promise<ProfissionalAtual | "sem_
   return {
     id,
     nome: perfil?.nome ?? "",
+    tomDeVoz: perfil?.tom_de_voz ?? "",
     config: configDaProfissao(ativo.plataformas?.profissao ?? perfil?.profissao),
   };
 }

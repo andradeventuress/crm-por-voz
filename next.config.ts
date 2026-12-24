@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // LGPD: o log de desenvolvimento mostraria textos com dados de clientes.
+  logging: { serverFunctions: false },
   async headers() {
     return [
       {

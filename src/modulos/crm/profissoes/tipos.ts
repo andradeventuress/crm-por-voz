@@ -1,6 +1,8 @@
 // Configuração por profissão. Para uma nova profissão, basta criar outro
 // arquivo com este formato e registrá-lo em ./index.ts.
 
+import type { TipoMensagem } from "../mensagens";
+
 export type CampoPerfil =
   | { chave: string; rotulo: string; tipo: "numero"; unidade?: string }
   | { chave: string; rotulo: string; tipo: "texto" }
@@ -18,4 +20,8 @@ export type ConfigProfissao = {
   diasSumido: number;
   /** Avisar quando faltar até N dias para o fim do pacote por período. */
   diasAvisoFimPacote: number;
+  /** Quantos dias depois do atendimento sugerir uma mensagem de acompanhamento. */
+  diasAcompanhamento: { de: number; ate: number };
+  /** Textos padrão. Aceitam {nome}, {data} e {hora} ({hora} vira ", às 14h" ou some). */
+  textosPadrao: Record<TipoMensagem, string>;
 };

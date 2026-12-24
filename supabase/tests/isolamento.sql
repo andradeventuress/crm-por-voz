@@ -118,8 +118,43 @@ select 'Ana registra atendimento no próprio cliente e atualiza o perfil',
                 where cliente_id = '00000000-0000-4000-b000-000000000002'
                   and resumo = 'Resumo de teste' and confirmado);
 
+-- Horário da próxima consulta: grava quando vem e some quando a data sai.
+select public.registrar_atendimento('00000000-0000-4000-b000-000000000002', 't', 'Com horário',
+  '{}', '{}', null, '{}', '2030-01-20', false, '14:30');
+insert into resultado
+select 'Horário da próxima consulta é gravado',
+       (select proximo_contato_hora = '14:30' from public.clientes where id = '00000000-0000-4000-b000-000000000002');
+
+select public.registrar_atendimento('00000000-0000-4000-b000-000000000002', 't', 'Sem data',
+  '{}', '{}', null, '{}', null, false, '14:30');
+insert into resultado
+select 'Sem data, o horário é limpo',
+       (select proximo_contato_hora is null from public.clientes where id = '00000000-0000-4000-b000-000000000002');
+
+-- Envio de mensagem: só para cliente próprio.
+insert into public.mensagens_sugeridas (cliente_id, tipo, texto, referencia, enviada_em)
+values ('00000000-0000-4000-b000-000000000002', 'lembrete_dia', 'teste', '2030-01-20', now());
+insert into resultado
+select 'Ana registra envio para o próprio cliente',
+       exists (select 1 from public.mensagens_sugeridas where tipo = 'lembrete_dia' and referencia = '2030-01-20');
+
+do $$
+begin
+  begin
+    insert into public.mensagens_sugeridas (cliente_id, tipo, texto, enviada_em)
+    values ('00000000-0000-4000-b000-000000000005', 'lembrete_dia', 'intruso', now());
+    insert into resultado values ('Ana não registra envio para cliente do Bruno', false);
+  exception when foreign_key_violation or insufficient_privilege then
+    insert into resultado values ('Ana não registra envio para cliente do Bruno', true);
+  end;
+end $$;
+
 -- Carla: tem conta e cliente cadastrado, mas sem acesso ativo → não vê nada.
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-a000-00000000000c","role":"authenticated"}';
+
+insert into resultado
+select 'Carla (sem acesso) não vê mensagens',
+       (select count(*) from public.mensagens_sugeridas) = 0;
 
 insert into resultado
 select 'Carla (sem acesso) não vê nem o próprio cliente',

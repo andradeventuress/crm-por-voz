@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { marca } from "@/marca";
-import { ConviteInstalar } from "@/modulos/pwa/convite-instalar";
+import { Avatar } from "@/modulos/crm/componentes/avatar";
+import { Icone } from "@/modulos/crm/componentes/icones";
 import { BuscaClientes } from "@/modulos/crm/componentes/busca-clientes";
 import { SeloContato } from "@/modulos/crm/componentes/selo-contato";
 import { listarClientes } from "@/modulos/crm/dados";
@@ -17,15 +17,15 @@ export default function PaginaClientes({ searchParams }: Props) {
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Clientes</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Clientes</h1>
         <Link
           href="/clientes/novo"
-          className="rounded-xl bg-marca px-4 py-2.5 font-semibold text-white active:brightness-95"
+          className="botao-primario"
         >
-          + Novo
+          <Icone nome="mais" />
+          Novo cliente
         </Link>
       </div>
-      <ConviteInstalar nomeApp={marca.nomeCurto} />
       <Suspense fallback={<EsqueletoLista />}>
         <ListaClientes searchParams={searchParams} />
       </Suspense>
@@ -48,11 +48,11 @@ async function ListaClientes({ searchParams }: Props) {
       </div>
 
       {clientes.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-stone-600 ring-1 ring-stone-200">
+        <p className="cartao p-6 text-center text-stone-600">
           Nenhum cliente com “{q}”.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="cartao divide-y divide-stone-200 overflow-hidden">
           {clientes.map((c) => {
             const dias = diasDesde(c.ultimo_contato_em, agora);
             const pacote = situacaoPacote(c, agora, config);
@@ -60,13 +60,14 @@ async function ListaClientes({ searchParams }: Props) {
               <li key={c.id}>
                 <Link
                   href={`/clientes/${c.id}`}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200 active:bg-stone-50"
+                  className="flex items-center gap-3 px-4 py-3.5 hover:bg-stone-50 active:bg-stone-100"
                 >
-                  <div className="min-w-0">
+                  <Avatar nome={c.nome} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold">{c.nome}</p>
                     {c.objetivo && <p className="truncate text-sm text-stone-600">{c.objetivo}</p>}
                     {pacote?.alerta && (
-                      <p className="mt-1 text-xs font-medium text-amber-700">⚠ {pacote.textos[0]}</p>
+                      <p className="mt-0.5 text-sm text-amber-800">{pacote.textos[0]}</p>
                     )}
                   </div>
                   <SeloContato dias={dias} nivel={nivelContato(dias, config)} />
@@ -82,15 +83,15 @@ async function ListaClientes({ searchParams }: Props) {
 
 function SemClientes() {
   return (
-    <div className="rounded-2xl bg-white p-6 text-center ring-1 ring-stone-200">
+    <div className="cartao p-6 text-center">
       <p className="text-lg font-semibold">Nenhum cliente ainda</p>
       <p className="mt-1 text-stone-600">Cadastre o primeiro ou carregue clientes fictícios para testar.</p>
       <div className="mt-5 flex flex-col gap-2">
-        <Link href="/clientes/novo" className="rounded-xl bg-marca px-4 py-3 font-semibold text-white">
+        <Link href="/clientes/novo" className="botao-primario">
           Cadastrar cliente
         </Link>
         <form action={carregarClientesExemplo}>
-          <button type="submit" className="w-full rounded-xl px-4 py-3 font-semibold text-marca ring-1 ring-stone-300">
+          <button type="submit" className="botao-secundario w-full">
             Carregar 4 clientes de exemplo
           </button>
         </form>
@@ -104,7 +105,7 @@ function EsqueletoLista() {
     <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando clientes">
       <div className="h-12 animate-pulse rounded-xl bg-stone-200/70" />
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-[76px] animate-pulse rounded-2xl bg-stone-200/70" />
+        <div key={i} className="h-[68px] animate-pulse rounded-xl bg-stone-200/70" />
       ))}
     </div>
   );

@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: marca.descricao,
     lang: "pt-BR",
     dir: "ltr",
-    start_url: "/clientes?origem=app",
+    start_url: "/hoje?origem=app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -22,6 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icones/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
+      { name: "Mensagens de hoje", url: "/hoje", icons: [{ src: "/icones/192.png", sizes: "192x192" }] },
       { name: "Clientes", url: "/clientes", icons: [{ src: "/icones/192.png", sizes: "192x192" }] },
       { name: "Novo cliente", url: "/clientes/novo", icons: [{ src: "/icones/192.png", sizes: "192x192" }] },
     ],

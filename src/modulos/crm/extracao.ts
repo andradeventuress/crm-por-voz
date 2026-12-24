@@ -16,6 +16,8 @@ export type ExtracaoAtendimento = {
   novos_pontos_de_atencao: string[];
   /** AAAA-MM-DD, quando o retorno/próximo contato foi combinado. */
   proximo_contato_em: string | null;
+  /** HH:MM, quando o horário foi combinado. */
+  proximo_contato_hora: string | null;
 };
 
 const LIMITE = { transcricao: 20_000, resumo: 1_500, objetivo: 500, texto: 300, item: 200, itens: 20 };
@@ -47,6 +49,10 @@ export function esquemaExtracao(config: ConfigProfissao) {
       proximo_contato_em: {
         type: "string",
         description: "Data combinada para retorno ou próximo contato, no formato AAAA-MM-DD. Omita se não foi combinada.",
+      },
+      proximo_contato_hora: {
+        type: "string",
+        description: "Horário combinado para essa data, no formato HH:MM (24 horas). Omita se não foi dito.",
       },
     },
     required: ["transcricao", "resumo"],
@@ -94,6 +100,12 @@ export function dataValida(valor: unknown): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== valor ? null : valor;
 }
 
+/** Aceita HH:MM de 00:00 a 23:59 (ignora segundos). */
+export function horaValida(valor: unknown): string | null {
+  const m = typeof valor === "string" ? valor.trim().match(/^([01]\d|2[0-3]):([0-5]\d)(:\d{2})?$/) : null;
+  return m ? `${m[1]}:${m[2]}` : null;
+}
+
 /** Limpa e valida o resultado (da IA ou da revisão). Descarta o que não for de um campo conhecido. */
 export function normalizarExtracao(bruto: unknown, config: ConfigProfissao): ExtracaoAtendimento {
   const b = (bruto && typeof bruto === "object" ? bruto : {}) as Record<string, unknown>;
@@ -115,12 +127,14 @@ export function normalizarExtracao(bruto: unknown, config: ConfigProfissao): Ext
     }
   }
 
+  const proximo = dataValida(b.proximo_contato_em);
   return {
     transcricao: texto(b.transcricao, LIMITE.transcricao) ?? "",
     resumo: texto(b.resumo, LIMITE.resumo) ?? "",
     objetivo: texto(b.objetivo, LIMITE.objetivo),
     dados,
     novos_pontos_de_atencao: lista(b.novos_pontos_de_atencao),
-    proximo_contato_em: dataValida(b.proximo_contato_em),
+    proximo_contato_em: proximo,
+    proximo_contato_hora: proximo ? horaValida(b.proximo_contato_hora) : null,
   };
 }

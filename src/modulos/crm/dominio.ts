@@ -15,6 +15,8 @@ export type Cliente = {
   consentimento_em: string | null;
   ultimo_contato_em: string | null;
   proximo_contato_em: string | null;
+  /** HH:MM:SS, quando o horário foi combinado. */
+  proximo_contato_hora: string | null;
   criado_em: string;
 };
 
@@ -25,14 +27,6 @@ export type Atendimento = {
   confirmado: boolean;
 };
 
-export type MensagemSugerida = {
-  id: string;
-  tipo: "follow_up" | "retorno" | "cliente_sumido" | "conquista";
-  texto: string;
-  usada: boolean;
-  criada_em: string;
-};
-
 const FUSO = "America/Sao_Paulo";
 const MS_DIA = 86_400_000;
 
@@ -41,7 +35,7 @@ export function diaLocal(data: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(data);
 }
 
-function diasEntreDias(deDia: string, ateDia: string): number {
+export function diasEntreDias(deDia: string, ateDia: string): number {
   return Math.round((Date.parse(ateDia) - Date.parse(deDia)) / MS_DIA);
 }
 
@@ -85,7 +79,7 @@ export function situacaoPacote(
       alerta = true;
     } else {
       textos.push(
-        `${restantes} de ${cliente.pacote_consultas_total} consulta${restantes === 1 ? "" : "s"} restante${restantes === 1 ? "" : "s"}`,
+        `${restantes === 1 ? "Resta" : "Restam"} ${restantes} de ${cliente.pacote_consultas_total} consultas`,
       );
       if (restantes <= 1) alerta = true;
     }
@@ -130,10 +124,3 @@ export function formatarCampo(campo: CampoPerfil, valor: unknown): string | null
   }
   return String(valor);
 }
-
-export const ROTULO_TIPO_MENSAGEM: Record<MensagemSugerida["tipo"], string> = {
-  follow_up: "Acompanhamento",
-  retorno: "Retorno",
-  cliente_sumido: "Cliente sumido",
-  conquista: "Conquista",
-};

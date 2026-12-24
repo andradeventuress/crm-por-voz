@@ -12,6 +12,7 @@ export type Revisao = {
   dados: Record<string, unknown>;
   pontos: string[];
   proximoContato: string;
+  proximaHora: string;
   contarPacote: boolean;
   /** O que a IA sugeriu antes da revisão (guardado para auditoria). */
   original: unknown;
@@ -32,6 +33,7 @@ export async function salvarAtendimentoRevisado(clienteId: string, revisao: Revi
       dados: revisao.dados,
       novos_pontos_de_atencao: revisao.pontos,
       proximo_contato_em: revisao.proximoContato,
+      proximo_contato_hora: revisao.proximaHora,
     },
     config,
   );
@@ -48,6 +50,7 @@ export async function salvarAtendimentoRevisado(clienteId: string, revisao: Revi
       objetivo: limpo.objetivo,
       pontos: limpo.novos_pontos_de_atencao,
       proximoContato: limpo.proximo_contato_em,
+      proximaHora: limpo.proximo_contato_hora,
       contarPacote: Boolean(revisao.contarPacote),
     });
   } catch {

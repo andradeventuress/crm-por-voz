@@ -6,6 +6,28 @@
   --color-marca: var(--cor-marca);
 }
 
+/* Peças visuais repetidas do app: mudar aqui muda em todas as telas. */
+@layer components {
+  .cartao {
+    @apply rounded-xl border border-stone-200 bg-white;
+  }
+  .botao-primario {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-medium transition active:brightness-95 disabled:opacity-60 bg-marca text-white hover:brightness-110;
+  }
+  .botao-secundario {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-medium transition active:brightness-95 disabled:opacity-60 border border-stone-300 bg-white text-stone-800 hover:bg-stone-50;
+  }
+  .campo {
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20;
+  }
+  .rotulo {
+    @apply text-sm font-medium text-stone-700;
+  }
+  .titulo-secao {
+    @apply text-base font-semibold text-stone-900;
+  }
+}
+
 :root {
   color-scheme: light;
 }
@@ -18,7 +40,6 @@ body {
   /* Celulares com recorte/barra de gestos: não deixa conteúdo atrás deles. */
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Instalado como app: sem "puxar para atualizar" acidental e sem seleção ao segurar botões. */
